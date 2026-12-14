@@ -19,11 +19,10 @@ The example records are synthetic. No client, participant, or organization data 
 
 A data contract makes analytic expectations reviewable before a model is run. Program staff can inspect the field definitions, data engineers can translate them upstream, and analysts can rerun the same checks whenever a new extract arrives.
 
-The included contract defines one hypothetical evaluation-records table:
+The [included contract](config/evaluation_records.yml) defines one hypothetical evaluation-records table. A minimal example:
 
 ~~~yaml
 dataset: evaluation_records
-primary_key: record_id
 columns:
   baseline_score:
     type: numeric
@@ -32,6 +31,19 @@ columns:
     min: 0
     max: 100
 ~~~
+
+### Invalid contract or bad data?
+
+`read_data_contract()` validates YAML before the example reads any records.
+`run_quality_audit()` repeats that check for edited or in-memory contracts.
+A misspelled `date_oder` rule, an unknown column, or a missing rule attribute
+stops the audit with an `invalid_contract` error. Do not publish a pass on error.
+A valid `date_order` rule applied to a reversed date pair, by contrast, produces
+one ordinary issue. [Regression tests](tests/testthat/test-quality-audit.R) cover both paths.
+
+Each field declares a type. A date-order rule requires a unique name,
+`type: date_order`, and distinct `earlier` and `later` columns declared as dates.
+Use `required: true` for columns whose absence must be reported in the data.
 
 ## Repository structure
 
