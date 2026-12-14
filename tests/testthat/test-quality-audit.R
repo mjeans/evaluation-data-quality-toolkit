@@ -87,3 +87,39 @@ test_that("required columns are enforced", {
   expect_true(any(issues$check == "required_column"))
   expect_true(any(issues$column == "program"))
 })
+
+test_that("a typo cannot silently disable the date-order check", {
+  config <- read_data_contract(file.path(project_root, "config", "evaluation_records.yml"))
+  record <- data.frame(enrollment_date = "2026-03-02", followup_date = "2026-03-01")
+  issues <- run_quality_audit(record, config)
+  expect_equal(issues$n_failed[issues$check == "followup_not_before_enrollment"], 1L)
+  config$rules[[1]]$type <- "date_oder"
+  expect_error(run_quality_audit(stop("data evaluated"), config),
+               "date_oder", class = "invalid_contract")
+  path <- tempfile(fileext = ".yml")
+  yaml::write_yaml(config, path)
+  expect_error(read_data_contract(path), "date_oder", class = "invalid_contract")
+})
+
+test_that("malformed specifications fail even with no rows to inspect", {
+  config <- read_data_contract(file.path(project_root, "config", "evaluation_records.yml"))
+  for (key in c("type", "earlier", "later", "name")) {
+    bad <- config
+    bad$rules[[1]][[key]] <- NULL
+    expect_error(run_quality_audit(data.frame(), bad), key, class = "invalid_contract")
+  }
+  for (field in c("unknown", "baseline_score", "enrollment_date")) {
+    bad <- config
+    bad$rules[[1]]$later <- field
+    expect_error(run_quality_audit(data.frame(), bad), class = "invalid_contract")
+  }
+  bad <- config
+  bad$columns$outcome$type <- "number"
+  expect_error(run_quality_audit(data.frame(), bad), class = "invalid_contract")
+  bad <- config
+  bad$columns$site_id$required <- "true"
+  expect_error(run_quality_audit(data.frame(), bad), class = "invalid_contract")
+  bad <- config
+  bad$columns$site_id$requried <- TRUE
+  expect_error(run_quality_audit(data.frame(), bad), class = "invalid_contract")
+})

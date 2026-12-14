@@ -72,11 +72,10 @@ type_failures <- function(x, expected_type, date_format = "%Y-%m-%d") {
 }
 
 run_quality_audit <- function(data, contract) {
+  # Recheck programmatically constructed or edited contracts before forcing data.
+  validate_contract(contract)
   if (!is.data.frame(data)) {
     stop("'data' must be a data frame.")
-  }
-  if (!is.list(contract) || is.null(contract$columns)) {
-    stop("'contract' must be a parsed data contract.")
   }
 
   issues <- list()
